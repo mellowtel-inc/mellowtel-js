@@ -86,7 +86,10 @@ export function cerealMain(
 
         if (!targetTabId) {
           Logger.log("[cerealMain] => No Stored Tab, Finding New Tab");
-          const tabs = await chrome.tabs.query({});
+          // Callback form: chrome.* returns no promise in Firefox MV2
+          const tabs = await new Promise<chrome.tabs.Tab[]>((resolve) => {
+            chrome.tabs.query({}, resolve);
+          });
           for (const tab of tabs) {
             if (tab.id === undefined) continue;
 

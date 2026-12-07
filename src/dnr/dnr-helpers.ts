@@ -12,6 +12,34 @@ import {
 import { Logger } from "../logger/logger";
 import { isInSW } from "../utils/utils";
 
+// Firefox MV2 does not return promises from chrome.* APIs, so awaiting them
+// directly yields undefined before the call is done. Callbacks work everywhere.
+function updateSessionRules(
+  options: chrome.declarativeNetRequest.UpdateRuleOptions,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    chrome.declarativeNetRequest.updateSessionRules(options, () => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve();
+      }
+    });
+  });
+}
+
+function getSessionRules(): Promise<chrome.declarativeNetRequest.Rule[]> {
+  return new Promise((resolve, reject) => {
+    chrome.declarativeNetRequest.getSessionRules((rules) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve(rules);
+      }
+    });
+  });
+}
+
 export function disableXFrameHeaders(
   hostname: string,
   skipHeaders: boolean,
@@ -234,7 +262,7 @@ export async function disableHeadersForXHR(url: string): Promise<boolean> {
   Logger.log(
     `[disableHeadersForXHR] host=${parsed.host} ruleId=${ruleId} filter=${parsed.filter}`,
   );
-  await chrome.declarativeNetRequest.updateSessionRules({
+  await updateSessionRules({
     removeRuleIds: [ruleId],
     addRules: [
       {
@@ -297,7 +325,7 @@ export async function enableHeadersForXHR(url: string): Promise<boolean> {
   Logger.log(
     `[enableHeadersForXHR] host=${parsed.host} ruleId=${ruleId}`,
   );
-  await chrome.declarativeNetRequest.updateSessionRules({
+  await updateSessionRules({
     removeRuleIds: [ruleId],
   });
   return true;
@@ -346,7 +374,7 @@ export async function cleaunUpRules() {
   // Sweep the legacy single id plus everything in the per-host XHR range.
   // This catches orphans from any prior SW lifetime, regardless of which
   // hosts they were installed for.
-  const rules = await chrome.declarativeNetRequest.getSessionRules();
+  const rules = await getSessionRules();
   const ids = rules
     .map((r) => r.id)
     .filter(
@@ -356,7 +384,7 @@ export async function cleaunUpRules() {
     );
   if (ids.length) {
     Logger.log(`[cleaunUpRules] removing ${ids.length} XHR rule(s)`, ids);
-    await chrome.declarativeNetRequest.updateSessionRules({
+    await updateSessionRules({
       removeRuleIds: ids,
     });
   }
