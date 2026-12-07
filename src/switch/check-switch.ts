@@ -1,6 +1,7 @@
 import { getLocalStorage, setLocalStorage } from "../storage/storage-helpers";
 import { getExtensionIdentifier } from "../utils/identity-helpers";
 import { Logger } from "../logger/logger";
+import { checkIfPermissionsGranted } from "../permissions/permission-helpers";
 import { isInSW } from "../utils/utils";
 
 export function switchShouldContinue(): Promise<boolean> {
@@ -10,9 +11,10 @@ export function switchShouldContinue(): Promise<boolean> {
       // check if storage permission is granted by reading the manifest (only if in the background script)
       if (await isInSW()) {
         Logger.log("[checkSwitch] => In the background script");
-        let storagePermission: boolean = await chrome.permissions.contains({
-          permissions: ["storage"],
-        });
+        let storagePermission: boolean = await checkIfPermissionsGranted(
+          ["storage"],
+          [],
+        );
         if (!storagePermission) {
           Logger.log("[checkSwitch] => Storage permission not granted");
           res(false);

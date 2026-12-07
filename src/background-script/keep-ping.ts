@@ -22,11 +22,15 @@ const keepAlive = () => {
 // active.
 const keepAliveFirefox = () => {
   try {
-    chrome.storage.session
-      .set({ mllwtl_keep_alive: Date.now() })
-      .catch((error) => {
-        Logger.log("[keepAliveFirefox] Error writing keep-alive:", error);
-      });
+    // Callback form: chrome.* returns no promise in Firefox MV2
+    chrome.storage.session.set({ mllwtl_keep_alive: Date.now() }, () => {
+      if (chrome.runtime.lastError) {
+        Logger.log(
+          "[keepAliveFirefox] Error writing keep-alive:",
+          chrome.runtime.lastError.message,
+        );
+      }
+    });
   } catch (error) {
     Logger.log("[keepAliveFirefox] Error writing keep-alive:", error);
   }
