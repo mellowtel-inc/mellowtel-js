@@ -1,4 +1,4 @@
-export const VERSION: string = "1.6.5";
+export const VERSION: string = "1.7.1";
 export const MAX_PARALLEL_EXECUTIONS: number = 4;
 export const MAX_PARALLEL_EXECUTIONS_BATCH: number = 4;
 export const MAX_PARALLEL_EXECUTIONS_FETCH: number = 10;
